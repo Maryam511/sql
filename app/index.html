@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BankGuard | Fraud Detection Console</title>
+  <link rel="icon" href="assets/icon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<!-- live-only: shown with the MySQL backend. demo-only: shown without a server. -->
+
+<div class="login hidden" id="login">
+  <form class="modal" id="loginForm">
+    <div class="brand">
+      <div class="logo">B</div>
+      <div><strong>BankGuard</strong><small>Fraud Detection System</small></div>
+    </div>
+    <h1 id="loginTitle">Log in</h1>
+    <p class="muted" id="loginHelp"></p>
+    <div class="formfield">
+      <label for="loginUser">Username</label>
+      <input class="field" id="loginUser" name="username" autocomplete="username" required>
+    </div>
+    <div class="formfield">
+      <label for="loginPassword">Password</label>
+      <input class="field" id="loginPassword" name="password" type="password" required>
+    </div>
+    <button class="primary" type="submit">Log in</button>
+    <a class="hidden" id="demoLink" href="?demo">Try the demo without a server</a>
+  </form>
+</div>
+
+<div class="app hidden" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">B</div>
+      <div><strong>BankGuard</strong><small>Fraud Detection System</small></div>
+    </div>
+    <div class="navlabel">Workspace</div>
+    <nav class="nav">
+      <button data-page="dashboard"><span class="ico">▦</span>Overview</button>
+      <button data-page="transactions"><span class="ico">⇄</span>Transactions</button>
+      <button data-page="alerts"><span class="ico">⚑</span>Fraud Alerts</button>
+      <button data-page="detections"><span class="ico">⌕</span>Detection Results</button>
+      <button data-page="accounts"><span class="ico">▣</span>Accounts</button>
+      <button data-page="rules"><span class="ico">◇</span>Fraud Rules</button>
+      <button data-page="users"><span class="ico">♙</span>Users &amp; Roles</button>
+      <button data-page="database"><span class="ico">▤</span>Database Explorer</button>
+      <button data-page="sql"><span class="ico">⌘</span>SQL Operations</button>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="live-only">MYSQL BACKEND • LIVE DATABASE</span>
+      <span class="demo-only">LOCAL DEMO • DATA STORED IN THIS BROWSER</span>
+      <br>BankingFraudDetection schema
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb">BankGuard <span class="muted">/</span> <b id="crumb">Overview</b></div>
+      <div class="userchip">
+        <span class="pill amber demo-only">Demo</span>
+        <label class="demo-only">View as <select class="field" id="viewAs"></select></label>
+        <div class="avatar live-only" id="avatar"></div>
+        <span class="live-only" id="userName"></span>
+        <span class="pill live-only" id="userRole"></span>
+        <button class="live-only" onclick="logOut()">Log out</button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <section id="dashboard" class="page">
+        <div class="pagehead">
+          <div>
+            <div class="eyebrow">Risk intelligence workspace</div>
+            <h1>Fraud monitoring overview</h1>
+            <p>Monitor transaction activity, review suspicious behavior, and manage your database.</p>
+          </div>
+          <button class="primary" data-add="TRANSACTION" onclick="navigate('transactions');openForm('TRANSACTION')">＋ Add transaction</button>
+        </div>
+        <div class="grid stats" id="stats"></div>
+        <div class="grid two">
+          <div class="panel">
+            <div class="panelhead"><h2>Recent flagged transactions</h2><button class="ghost" onclick="navigate('detections')">View all →</button></div>
+            <div class="tablewrap">
+              <table>
+                <thead><tr><th>Transaction</th><th>Amount</th><th>Location</th><th>Risk result</th></tr></thead>
+                <tbody id="recentFlags"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panelhead"><h2>Transaction volume by location</h2></div>
+            <div class="barlist" id="locationBars"></div>
+            <div class="footer-note">Counts are calculated from the current transaction records.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panelhead"><h2>Latest alerts</h2><button class="ghost" onclick="navigate('alerts')">Open alert center →</button></div>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>Alert ID</th><th>Message</th><th>Created</th><th>Status</th></tr></thead>
+              <tbody id="latestAlerts"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="transactions" class="page hidden">
+        <div class="pagehead">
+          <div>
+            <div class="eyebrow">Core banking data</div>
+            <h1>Transactions</h1>
+            <p>Every new or edited transaction is checked against the active fraud rules. Choose View to see its detection results.</p>
+          </div>
+          <button class="primary" data-add="TRANSACTION" onclick="openForm('TRANSACTION')">＋ Insert transaction</button>
+        </div>
+        <div id="tableTransactions"></div>
+      </section>
+
+      <section id="alerts" class="page hidden">
+        <div class="pagehead">
+          <div>
+            <div class="eyebrow">Investigation queue</div>
+            <h1>Fraud alerts</h1>
+            <p>Review the alerts raised for suspicious transactions and mark them as read.</p>
+          </div>
+          <button class="primary" data-add="FRAUD_ALERT" onclick="openForm('FRAUD_ALERT')">＋ Create alert</button>
+        </div>
+        <div id="tableAlerts"></div>
+      </section>
+
+      <section id="detections" class="page hidden">
+        <div class="pagehead">
+          <div>
+            <div class="eyebrow">Rule evaluation</div>
+            <h1>Detection results</h1>
+            <p>View potentially fraudulent or suspicious transaction detections.</p>
+          </div>
+          <button class="primary" data-add="DETECTION_RESULT" onclick="openForm('DETECTION_RESULT')">＋ Add detection</button>
+        </div>
+        <div id="tableDetections"></div>
+      </section>
+
+      <section id="accounts" class="page hidden">
+        <div class="pagehead">
+          <div>
+            <div class="eyebrow">Customer records</div>
+            <h1>Accounts</h1>
+            <p>Manage account holders and their registered locations.</p>
+          </div>
+          <button class="primary" data-add="ACCOUNT" onclick="openForm('ACCOUNT')">＋ Add account</button>
+        </div>
+        <div id="tableAccounts"></div>
+      </section>
+
+      <section id="rules" class="page hidden">
+        <div class="pagehead">
+          <div>
+            <div class="eyebrow">Detection configuration</div>
+            <h1>Fraud rules</h1>
+            <p>Activate or deactivate rules and set their thresholds. Rules 1 to 5 are checked automatically; a rule you add is stored, but needs its own check in the detection code.</p>
+          </div>
+          <button class="primary" data-add="FRAUD_RULE" onclick="openForm('FRAUD_RULE')">＋ Add rule</button>
+        </div>
+        <div id="tableRules"></div>
+      </section>
+
+      <section id="users" class="page hidden">
+        <div class="pagehead">
+          <div>
+            <div class="eyebrow">Access management</div>
+            <h1>Users &amp; roles</h1>
+            <p>Each user is either an Admin with an admin level or an Analyst with a department.</p>
+          </div>
+          <button class="primary" data-add="USER" onclick="openForm('USER')">＋ Add user</button>
+        </div>
+        <div id="tableUsers"></div>
+        <div class="grid two">
+          <div id="tableAdmins"></div>
+          <div id="tableAnalysts"></div>
+        </div>
+      </section>
+
+      <section id="database" class="page hidden">
+        <div class="pagehead">
+          <div>
+            <div class="eyebrow">Relational data</div>
+            <h1>Database explorer</h1>
+            <p>Browse all eight tables defined in BankingFraudDetection.</p>
+          </div>
+          <button data-admin onclick="resetData()">↺ Reset sample data</button>
+        </div>
+        <div class="panel">
+          <div class="panelhead"><h2>Schema tables</h2><span class="tag">8 TABLES</span></div>
+          <div class="querygrid" id="tableCards"></div>
+        </div>
+        <div id="genericTable"></div>
+      </section>
+
+      <section id="sql" class="page hidden">
+        <div class="pagehead">
+          <div>
+            <div class="eyebrow">Query workbench</div>
+            <h1>SQL operations</h1>
+            <p>Explore the SQL statements used by the supplied project schema.</p>
+          </div>
+        </div>
+        <div class="notice live-only">These predefined queries run on the live MySQL database.</div>
+        <div class="notice warning demo-only">Demo: these queries are imitated on the sample data stored in this browser. Nothing is sent to MySQL. README.md explains how to run the app with a real database.</div>
+        <div class="panel">
+          <div class="panelhead"><h2>SQL query library</h2><span class="tag">SELECT • JOIN • GROUP BY • SUBQUERY</span></div>
+          <div class="querygrid" id="queryLibrary"></div>
+          <div class="queryrun">
+            <div class="tabletitle">Selected SQL statement</div>
+            <pre class="sqlbox" id="queryText"></pre>
+            <div class="toolbar">
+              <button class="primary" onclick="runSelectedQuery()">Run query</button>
+              <button onclick="copyQuery()">Copy SQL</button>
+            </div>
+            <div id="queryResult"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panelhead"><h2>SQL command reference</h2><span class="muted small">CRUD + query clauses</span></div>
+          <div class="querygrid">
+            <div class="querybtn"><b>INSERT</b><span>Add a new row to a table.</span></div>
+            <div class="querybtn"><b>SELECT / WHERE</b><span>Read records and apply conditions.</span></div>
+            <div class="querybtn"><b>UPDATE</b><span>Modify existing records.</span></div>
+            <div class="querybtn"><b>DELETE</b><span>Remove a record subject to relationships.</span></div>
+            <div class="querybtn"><b>ORDER BY / DISTINCT</b><span>Sort and return unique values.</span></div>
+            <div class="querybtn"><b>COUNT / SUM / AVG / MIN / MAX</b><span>Aggregate numeric and row data.</span></div>
+            <div class="querybtn"><b>GROUP BY / HAVING</b><span>Group records and filter grouped results.</span></div>
+            <div class="querybtn"><b>INNER / LEFT JOIN</b><span>Combine related table records.</span></div>
+            <div class="querybtn"><b>Subqueries / UNION ALL</b><span>Nested selection and combined results.</span></div>
+            <div class="querybtn"><b>String / Math / Date functions</b><span>UPPER, LOWER, CONCAT, ROUND, YEAR, DATEDIFF.</span></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toastRoot" role="status"></div>
+
+<script src="assets/ui.js"></script>
+<script src="assets/mysql.js"></script>
+<script src="assets/demo.js"></script>
+<script>
+  // Opened as a file, or with ?demo in the address, there is no server to use.
+  const demo = location.protocol === "file:" || new URLSearchParams(location.search).has("demo");
+  document.body.classList.toggle("demo", demo);
+  backend = demo ? demoBackend : mysqlBackend;
+  attempt(backend.start);
+</script>
+</body>
+</html>

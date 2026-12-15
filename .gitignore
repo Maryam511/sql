@@ -1,0 +1,7 @@
+# Created when the Flask backend runs
+.venv/
+__pycache__/
+*.db
+
+# Temporary files made by Word while a document is open
+~$*
